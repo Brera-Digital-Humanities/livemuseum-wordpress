@@ -25,9 +25,9 @@ livemuseum/
 ├── src/
 │   ├── carousel-featured/       # Carousel 3D — slide centrale ingrandita
 │   ├── carousel-flat/           # Carousel piatto — card unificate
-│   ├── post-grid/               # Griglia post con infinite scroll
+│   ├── post-grid/               # Griglia post, archivi e risultati ricerca
 │   ├── section-header/          # Header di sezione standalone
-│   ├── search-bar/              # Barra di ricerca (placeholder, in costruzione)
+│   ├── search-bar/              # Ricerca WordPress nella categoria Explorer
 │   ├── shared/                  # Logica condivisa fra blocchi (carousel-nav)
 │   └── style/                   # Stile globale del child theme (SCSS)
 │       ├── style.scss           # Entry point — @use dei parziali
@@ -134,7 +134,7 @@ Per usarlo in un blocco: `@use '../style/section-header';` nel suo SCSS, così l
 
 ### 1. Carousel Featured (`livemuseum/carousel-featured`)
 
-Carousel con due rail orizzontali (immagini + box dettagli) sincronizzati su `currentIndex`, wrap circolare. Slide centrale 900×600 ingrandita, laterali 450×450; 3 slide visibili, il resto `opacity: 0`. Box dettagli (425px) con titolo, excerpt e tag linkati. Frecce + swipe touch (soglia 50px). Lazy-load delle thumbnail visibili. Su mobile (≤768px): una slide full-width per volta (override delle custom property, logica invariata).
+Carousel con due rail orizzontali (immagini + box dettagli) sincronizzati su `currentIndex`, wrap circolare. Slide centrale 900×600 ingrandita, laterali 450×450; 3 slide visibili, il resto `opacity: 0`. Box dettagli (425px) con titolo, data di pubblicazione, excerpt e tag linkati. Frecce + swipe touch (soglia 50px). Lazy-load delle thumbnail visibili. Su mobile (≤768px): una slide full-width per volta (override delle custom property, logica invariata).
 
 Click: immagine laterale → la porta al centro; immagine centrale → apre il permalink. Il box è cliccabile solo sul link del titolo.
 
@@ -180,7 +180,7 @@ Griglia di post con **infinite scroll** o **numero fisso**. Card identica al box
 |---|---|---|---|
 | `showHeader` | boolean | `false` | Mostra la testata |
 | `heading` / `linkLabel` / `linkUrl` | string | `""` | Testata opzionale (solo se `showHeader`) |
-| `postSource` | `all` \| `current_category` \| `fixed_categories` | `all` | Stessa semantica del carousel-flat |
+| `postSource` | `all` \| `current_category` \| `current_search` \| `fixed_categories` | `all` | `current_search` cerca solo nella categoria Explorer |
 | `categoryIds` | int[] | `[]` | Solo con `fixed_categories` |
 | `paginationMode` | `infinite` \| `fixed` | `infinite` | `fixed` = mostra esattamente `maxPosts`, niente scroll |
 | `initialCount` | number | 12 | Card al primo render (solo `infinite`) |
@@ -199,16 +199,18 @@ Blocco statico (solo PHP) che renderizza il componente `.lm-section-header` stan
 | `linkLabel` | string | "Scopri di più" | Etichetta del link a destra |
 | `linkUrl` | string | "" | URL del link; vuoto = nascosto |
 
-### 5. Search Bar (`livemuseum/search-bar`) — _in costruzione_
+### 5. Search Bar (`livemuseum/search-bar`)
 
-> ⚠️ **Blocco placeholder.** Campo di ricerca + bottone squadrati che inviano la query a un URL provvisorio (`actionUrl`, default `https://app.livemuseum/`). Solo markup statico, nessuna logica di ricerca reale: da completare quando il backend di ricerca sarà disponibile.
+Form di ricerca nativo di WordPress limitato alla categoria `explorer`. Invia la query con il parametro standard `s` all'archivio `/blog/category/explorer/` e aggiunge `category_name=explorer` per mantenere il filtro anche in presenza di redirect o permalink differenti.
+
+Il template `templates/search.html` mostra i risultati con lo stesso blocco Post Grid usato dall'archivio Explorer. Nella home, la Cover che contiene la barra usa a ogni caricamento una delle immagini in evidenza dei post Explorer; uno script evita di ripetere la stessa immagine in due caricamenti consecutivi nello stesso browser.
+
+Il frontend include inoltre traduzioni italiane di riserva per le etichette core e Twenty Twenty-Five eventualmente non coperte dal language pack installato (ricerca, 404, navigazione e accessibilità).
 
 | Attributo | Tipo | Default | Descrizione |
 |---|---|---|---|
 | `placeholder` | string | "Cerca…" | Placeholder del campo |
 | `buttonLabel` | string | "Cerca" | Etichetta del bottone |
-| `actionUrl` | string | `https://app.livemuseum/` | URL di destinazione (provvisorio) |
-| `paramName` | string | `q` | Chiave query string |
 
 ---
 

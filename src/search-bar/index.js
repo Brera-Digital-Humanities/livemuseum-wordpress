@@ -7,7 +7,7 @@ import metadata from './block.json';
 import './style.scss';
 
 function Edit( { attributes, setAttributes } ) {
-	const { placeholder, buttonLabel, actionUrl, paramName } = attributes;
+	const { placeholder, buttonLabel } = attributes;
 
 	return (
 		<>
@@ -22,18 +22,6 @@ function Edit( { attributes, setAttributes } ) {
 						label={ __( 'Etichetta bottone', 'livemuseum' ) }
 						value={ buttonLabel || '' }
 						onChange={ ( v ) => setAttributes( { buttonLabel: v } ) }
-					/>
-					<TextControl
-						label={ __( 'URL di destinazione', 'livemuseum' ) }
-						value={ actionUrl || '' }
-						onChange={ ( v ) => setAttributes( { actionUrl: v } ) }
-						help={ __( 'Indirizzo provvisorio a cui inviare la ricerca.', 'livemuseum' ) }
-					/>
-					<TextControl
-						label={ __( 'Nome parametro', 'livemuseum' ) }
-						value={ paramName || '' }
-						onChange={ ( v ) => setAttributes( { paramName: v } ) }
-						help={ __( 'Chiave query string, es. q → ?q=…', 'livemuseum' ) }
 					/>
 				</PanelBody>
 			</InspectorControls>

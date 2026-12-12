@@ -55,6 +55,18 @@ function Edit( { attributes, setAttributes } ) {
 	const selectedNames = ( categoryIds || [] )
 		.map( ( id ) => idToName[ id ] )
 		.filter( Boolean );
+	let sourceHelp;
+	if ( source === 'current_category' ) {
+		sourceHelp = __(
+			'Mostra solo i post della categoria visualizzata. Fuori dal template archivio: nessun filtro.',
+			'livemuseum'
+		);
+	} else if ( source === 'current_search' ) {
+		sourceHelp = __(
+			'Usa il termine cercato nella pagina corrente e limita i risultati alla categoria Explorer.',
+			'livemuseum'
+		);
+	}
 
 	return (
 		<>
@@ -99,19 +111,16 @@ function Edit( { attributes, setAttributes } ) {
 								value: 'current_category',
 							},
 							{
+								label: __( 'Ricerca corrente (solo Explorer)', 'livemuseum' ),
+								value: 'current_search',
+							},
+							{
 								label: __( 'Categorie selezionate', 'livemuseum' ),
 								value: 'fixed_categories',
 							},
 						] }
 						onChange={ ( v ) => setAttributes( { postSource: v } ) }
-						help={
-							source === 'current_category'
-								? __(
-										'Mostra solo i post della categoria visualizzata. Fuori dal template archivio: nessun filtro.',
-										'livemuseum'
-								  )
-								: undefined
-						}
+						help={ sourceHelp }
 					/>
 					{ source === 'fixed_categories' &&
 						( isLoading ? (

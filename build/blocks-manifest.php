@@ -136,7 +136,7 @@ return array(
 		'title' => 'LiveMuseum — Post Grid',
 		'category' => 'widgets',
 		'icon' => 'grid-view',
-		'description' => 'Griglia di post con infinite scroll. Sorgente: tutti, categoria corrente (archivio) o categorie selezionate.',
+		'description' => 'Griglia di post con infinite scroll. Sorgente: tutti, categoria corrente, ricerca corrente o categorie selezionate.',
 		'textdomain' => 'livemuseum',
 		'supports' => array(
 			'html' => false,
@@ -168,6 +168,7 @@ return array(
 				'enum' => array(
 					'all',
 					'current_category',
+					'current_search',
 					'fixed_categories'
 				)
 			),
@@ -214,7 +215,7 @@ return array(
 		'title' => 'LiveMuseum — Search Bar',
 		'category' => 'design',
 		'icon' => 'search',
-		'description' => 'Barra di ricerca segnaposto: campo bianco + bottone accent-2 attaccati e squadrati. Invia la chiave di ricerca a un URL provvisorio (app.livemuseum).',
+		'description' => 'Ricerca nativa di WordPress limitata ai contenuti della categoria Explorer.',
 		'textdomain' => 'livemuseum',
 		'supports' => array(
 			'html' => false,
@@ -231,14 +232,6 @@ return array(
 			'buttonLabel' => array(
 				'type' => 'string',
 				'default' => 'Cerca'
-			),
-			'actionUrl' => array(
-				'type' => 'string',
-				'default' => 'https://app.livemuseum/'
-			),
-			'paramName' => array(
-				'type' => 'string',
-				'default' => 'q'
 			)
 		),
 		'render' => 'file:./render.php',

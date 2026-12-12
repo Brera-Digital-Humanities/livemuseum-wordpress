@@ -66,6 +66,8 @@ while ( $query->have_posts() ) {
 	$slides[] = array(
 		'id'        => $post_id,
 		'title'     => get_the_title( $post_id ),
+		'date'      => get_the_date( '', $post_id ),
+		'date_iso'  => get_the_date( 'c', $post_id ),
 		'excerpt'   => get_the_excerpt( $post_id ),
 		'permalink' => get_permalink( $post_id ),
 		'image'     => $image_url,
@@ -139,6 +141,9 @@ $arrow_svg = '<svg class="lm-carousel-featured__arrow-icon" width="26" height="2
 						<?php echo esc_html( $slide['title'] ); ?>
 					</a>
 				</h3>
+				<time class="lm-carousel-featured__date" datetime="<?php echo esc_attr( $slide['date_iso'] ); ?>">
+					<?php echo esc_html( $slide['date'] ); ?>
+				</time>
 				<?php if ( '' !== $slide['excerpt'] ) : ?>
 					<p class="lm-carousel-featured__excerpt"><?php echo esc_html( $slide['excerpt'] ); ?></p>
 				<?php endif; ?>

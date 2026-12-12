@@ -9,10 +9,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$placeholder  = isset( $attributes['placeholder'] ) ? (string) $attributes['placeholder'] : '';
-$button_label = isset( $attributes['buttonLabel'] ) ? (string) $attributes['buttonLabel'] : '';
-$action_url   = isset( $attributes['actionUrl'] ) ? (string) $attributes['actionUrl'] : '';
-$param_name   = isset( $attributes['paramName'] ) && '' !== $attributes['paramName'] ? (string) $attributes['paramName'] : 'q';
+$placeholder   = isset( $attributes['placeholder'] ) ? (string) $attributes['placeholder'] : '';
+$button_label  = isset( $attributes['buttonLabel'] ) ? (string) $attributes['buttonLabel'] : '';
+$category_slug = 'explorer';
+$action_url    = home_url( '/' );
+$category      = get_category_by_slug( $category_slug );
+
+if ( $category instanceof WP_Term ) {
+	$category_url = get_category_link( $category->term_id );
+	if ( ! is_wp_error( $category_url ) ) {
+		$action_url = $category_url;
+	}
+}
 
 $wrapper_attrs = get_block_wrapper_attributes(
 	array( 'class' => 'lm-search-bar' )
@@ -24,10 +32,12 @@ $wrapper_attrs = get_block_wrapper_attributes(
 	method="get"
 	role="search"
 >
+	<input type="hidden" name="category_name" value="<?php echo esc_attr( $category_slug ); ?>" />
 	<input
 		class="lm-search-bar__input"
 		type="search"
-		name="<?php echo esc_attr( $param_name ); ?>"
+		name="s"
+		value="<?php echo esc_attr( get_search_query() ); ?>"
 		placeholder="<?php echo esc_attr( $placeholder ); ?>"
 		aria-label="<?php echo esc_attr( '' !== $placeholder ? $placeholder : __( 'Cerca', 'livemuseum' ) ); ?>"
 	/>

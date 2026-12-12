@@ -33,6 +33,17 @@ add_action(
 				(string) filemtime( $global_css )
 			);
 		}
+
+		$random_cover_js = $theme_dir . '/assets/js/home-random-cover.js';
+		if ( is_front_page() && file_exists( $random_cover_js ) ) {
+			wp_enqueue_script(
+				'livemuseum-home-random-cover',
+				$theme_uri . '/assets/js/home-random-cover.js',
+				array(),
+				(string) filemtime( $random_cover_js ),
+				true
+			);
+		}
 	},
 	20
 );
@@ -78,6 +89,44 @@ $livemuseum_filemtime_versioning = static function ( $src ) {
 
 add_filter( 'style_loader_src', $livemuseum_filemtime_versioning, 99 );
 add_filter( 'script_loader_src', $livemuseum_filemtime_versioning, 99 );
+
+// Traduzioni frontend di riserva per stringhe core/TT5 non coperte dal language pack installato.
+$livemuseum_frontend_strings = array(
+	'Skip to content'                                                                                => 'Vai al contenuto',
+	'Search'                                                                                         => 'Cerca',
+	'Search results'                                                                                 => 'Risultati della ricerca',
+	'Search results for: &#8220;%s&#8221;'                                                       => 'Risultati della ricerca per: &#8220;%s&#8221;',
+	'Search results for: "%s"'                                                                      => 'Risultati della ricerca per: "%s"',
+	'Page not found'                                                                                => 'Pagina non trovata',
+	'The page you are looking for doesn\'t exist, or it has been moved. Please try searching using the form below.' => 'La pagina che stai cercando non esiste oppure è stata spostata. Prova a cercarla usando il modulo qui sotto.',
+	'Nothing Found'                                                                                 => 'Nessun risultato',
+	'Sorry, but nothing matched your search terms. Please try again with some different keywords.' => 'Nessun contenuto corrisponde ai termini cercati. Prova con parole chiave diverse.',
+	'Read more'                                                                                     => 'Leggi tutto',
+	'Previous'                                                                                      => 'Precedente',
+	'Previous:'                                                                                     => 'Precedente:',
+	'Previous Page'                                                                                 => 'Pagina precedente',
+	'Next'                                                                                          => 'Successivo',
+	'Next:'                                                                                         => 'Successivo:',
+	'Next Page'                                                                                     => 'Pagina successiva',
+	'Post navigation'                                                                               => 'Navigazione articoli',
+	'Open menu'                                                                                     => 'Apri menu',
+	'Close menu'                                                                                    => 'Chiudi menu',
+	'Close'                                                                                         => 'Chiudi',
+	'Comments'                                                                                      => 'Commenti',
+	'Leave a Reply'                                                                                 => 'Lascia un commento',
+	'Submit'                                                                                        => 'Invia',
+);
+
+$livemuseum_translate_frontend = static function ( $translation, $text ) use ( $livemuseum_frontend_strings ) {
+	if ( is_admin() || ! isset( $livemuseum_frontend_strings[ $text ] ) ) {
+		return $translation;
+	}
+
+	return $livemuseum_frontend_strings[ $text ];
+};
+
+add_filter( 'gettext', $livemuseum_translate_frontend, 20, 3 );
+add_filter( 'gettext_with_context', $livemuseum_translate_frontend, 20, 4 );
 
 add_filter(
 	'excerpt_length',
@@ -165,4 +214,93 @@ add_filter(
 			$content
 		);
 	}
+);
+
+// In home usa una copertina casuale dei post Explorer come sfondo della barra di ricerca.
+add_filter(
+	'render_block_core/cover',
+	static function ( $block_content ) {
+		if ( ! is_front_page() || false === strpos( $block_content, 'lm-search-bar' ) ) {
+			return $block_content;
+		}
+
+		static $cover_updated = false;
+		if ( $cover_updated ) {
+			return $block_content;
+		}
+
+		$category = get_category_by_slug( 'explorer' );
+		if ( ! $category instanceof WP_Term ) {
+			return $block_content;
+		}
+
+		$post_ids = get_posts(
+			array(
+				'post_type'           => 'post',
+				'post_status'         => 'publish',
+				'posts_per_page'      => -1,
+				'category'            => (int) $category->term_id,
+				'meta_key'            => '_thumbnail_id',
+				'orderby'             => 'date',
+				'order'               => 'DESC',
+				'fields'              => 'ids',
+				'ignore_sticky_posts' => true,
+				'no_found_rows'       => true,
+			)
+		);
+
+		$covers = array();
+		foreach ( $post_ids as $post_id ) {
+			$attachment_id = get_post_thumbnail_id( $post_id );
+			$image_url     = $attachment_id ? wp_get_attachment_image_url( $attachment_id, 'large' ) : '';
+
+			if ( $image_url ) {
+				$covers[ $image_url ] = (int) $attachment_id;
+			}
+		}
+
+		if ( empty( $covers ) || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			return $block_content;
+		}
+
+		$cover_urls    = array_keys( $covers );
+		$selected_url = $cover_urls[ wp_rand( 0, count( $cover_urls ) - 1 ) ];
+		$attachment_id = $covers[ $selected_url ];
+		$processor     = new WP_HTML_Tag_Processor( $block_content );
+
+		if (
+			! $processor->next_tag(
+				array(
+					'tag_name'   => 'IMG',
+					'class_name' => 'wp-block-cover__image-background',
+				)
+			)
+		) {
+			return $block_content;
+		}
+
+		$processor->set_attribute( 'src', $selected_url );
+		$processor->set_attribute( 'data-lm-explorer-covers', wp_json_encode( $cover_urls ) );
+		$processor->set_attribute( 'fetchpriority', 'high' );
+		$processor->set_attribute( 'loading', 'eager' );
+
+		$srcset = wp_get_attachment_image_srcset( $attachment_id, 'large' );
+		$sizes  = wp_get_attachment_image_sizes( $attachment_id, 'large' );
+		if ( $srcset ) {
+			$processor->set_attribute( 'srcset', $srcset );
+		}
+		if ( $sizes ) {
+			$processor->set_attribute( 'sizes', $sizes );
+		}
+
+		$image_classes = (string) $processor->get_attribute( 'class' );
+		$image_classes = preg_replace( '/\bwp-image-\d+\b/', '', $image_classes );
+		$image_classes = trim( preg_replace( '/\s+/', ' ', $image_classes ) . ' wp-image-' . $attachment_id );
+		$processor->set_attribute( 'class', $image_classes );
+
+		$cover_updated = true;
+		return $processor->get_updated_html();
+	},
+	10,
+	1
 );

@@ -31,17 +31,31 @@ $query_args = array(
 	'no_found_rows'       => true,
 );
 
+$highlight_cat_ids = null;
+
 switch ( $post_source ) {
 	case 'current_category':
 		$queried = get_queried_object();
 		if ( $queried instanceof WP_Term && 'category' === $queried->taxonomy ) {
 			$query_args['category__in'] = array( (int) $queried->term_id );
+			$highlight_cat_ids          = array( (int) $queried->term_id );
+		}
+		break;
+
+	case 'current_search':
+		$query_args['s']             = get_search_query( false );
+		$query_args['category_name'] = 'explorer';
+
+		$explorer_category = get_category_by_slug( 'explorer' );
+		if ( $explorer_category instanceof WP_Term ) {
+			$highlight_cat_ids = array( (int) $explorer_category->term_id );
 		}
 		break;
 
 	case 'fixed_categories':
 		if ( ! empty( $category_ids ) ) {
 			$query_args['category__in'] = $category_ids;
+			$highlight_cat_ids          = $category_ids;
 		}
 		break;
 
@@ -50,19 +64,18 @@ switch ( $post_source ) {
 		break;
 }
 
-// Categorie nel badge: con filtro categoria solo quelle del filtro, con "all" tutte.
-$highlight_cat_ids = null;
-if ( 'current_category' === $post_source ) {
-	$queried = get_queried_object();
-	if ( $queried instanceof WP_Term && 'category' === $queried->taxonomy ) {
-		$highlight_cat_ids = array( (int) $queried->term_id );
-	}
-} elseif ( 'fixed_categories' === $post_source && ! empty( $category_ids ) ) {
-	$highlight_cat_ids = $category_ids;
-}
-
 $query = new WP_Query( $query_args );
 if ( ! $query->have_posts() ) {
+	if ( 'current_search' === $post_source ) {
+		$empty_wrapper_attrs = get_block_wrapper_attributes(
+			array( 'class' => 'lm-post-grid' )
+		);
+		?>
+		<section <?php echo $empty_wrapper_attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+			<p class="lm-post-grid__status is-visible"><?php echo esc_html__( 'Nessun risultato trovato', 'livemuseum' ); ?></p>
+		</section>
+		<?php
+	}
 	return '';
 }
 

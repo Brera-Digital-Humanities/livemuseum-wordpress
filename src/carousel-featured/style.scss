@@ -127,7 +127,7 @@
 		font-size: $fs-title;
 		line-height: 1.15;
 		font-weight: 500;
-		margin: 0 0 1rem;
+		margin: 0 0 0.5rem;
 
 		a {
 			color: inherit;
@@ -139,6 +139,14 @@
 				color: var( --wp--preset--color--accent-1 );
 			}
 		}
+	}
+
+	&__date {
+		display: block;
+		font-size: $fs-label;
+		line-height: 1.35;
+		letter-spacing: 0.03em;
+		margin: 0 0 1rem;
 	}
 
 	&__excerpt {

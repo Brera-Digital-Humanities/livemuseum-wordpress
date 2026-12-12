@@ -6,7 +6,7 @@
   "title": "LiveMuseum — Search Bar",
   "category": "design",
   "icon": "search",
-  "description": "Barra di ricerca segnaposto: campo bianco + bottone accent-2 attaccati e squadrati. Invia la chiave di ricerca a un URL provvisorio (app.livemuseum).",
+  "description": "Ricerca nativa di WordPress limitata ai contenuti della categoria Explorer.",
   "textdomain": "livemuseum",
   "supports": {
     "html": false,
@@ -23,14 +23,6 @@
     "buttonLabel": {
       "type": "string",
       "default": "Cerca"
-    },
-    "actionUrl": {
-      "type": "string",
-      "default": "https://app.livemuseum/"
-    },
-    "paramName": {
-      "type": "string",
-      "default": "q"
     }
   },
   "render": "file:./render.php",

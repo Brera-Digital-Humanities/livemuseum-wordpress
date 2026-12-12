@@ -14,9 +14,11 @@
     "plugin-zip": "wp-scripts plugin-zip"
   },
   "files": [
+    "assets",
     "build",
     "functions.php",
     "style.css",
+    "templates",
     "README.md"
   ],
   "devDependencies": {

@@ -6,7 +6,7 @@
   "title": "LiveMuseum — Post Grid",
   "category": "widgets",
   "icon": "grid-view",
-  "description": "Griglia di post con infinite scroll. Sorgente: tutti, categoria corrente (archivio) o categorie selezionate.",
+  "description": "Griglia di post con infinite scroll. Sorgente: tutti, categoria corrente, ricerca corrente o categorie selezionate.",
   "textdomain": "livemuseum",
   "supports": {
     "html": false,
@@ -38,6 +38,7 @@
       "enum": [
         "all",
         "current_category",
+        "current_search",
         "fixed_categories"
       ]
     },
