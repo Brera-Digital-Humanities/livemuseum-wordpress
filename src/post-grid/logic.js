@@ -1,16 +1,23 @@
-// Logica pura del post-grid. Niente DOM, niente Interactivity API.
+// Logica pura del post-grid: nessun accesso alla pagina corrente, niente Interactivity API.
 
-export function isCardVisible( index, visibleCount ) {
-	return index < visibleCount;
-}
+// Estrae dall'HTML della pagina successiva le card della griglia indicata e l'URL della pagina seguente.
+export function parseNextPage( html, gridId ) {
+	const doc = new DOMParser().parseFromString( html, 'text/html' );
+	const grid = doc.querySelector( `[data-lm-grid="${ gridId }"]` );
 
-export function nextCount( currentCount, total, batchSize = 12 ) {
-	if ( total <= 0 ) {
-		return 0;
+	if ( ! grid ) {
+		return { cards: [], nextUrl: '' };
 	}
-	return Math.min( currentCount + batchSize, total );
+
+	const more = grid.querySelector( '.lm-post-grid__more' );
+	return {
+		cards: [ ...grid.querySelectorAll( '.lm-post-grid__card' ) ],
+		nextUrl: more ? more.getAttribute( 'href' ) : '',
+	};
 }
 
-export function hasMore( visibleCount, total ) {
-	return visibleCount < total;
+// Scarta le card già presenti: se esce un nuovo articolo durante lo scroll, le pagine slittano.
+export function onlyNewCards( cards, knownIds ) {
+	const known = new Set( knownIds );
+	return cards.filter( ( card ) => ! known.has( card.dataset.postId ) );
 }

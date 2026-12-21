@@ -1,36 +1,48 @@
-import { isCardVisible, nextCount, hasMore } from '../logic';
+import { parseNextPage, onlyNewCards } from '../logic';
+
+const card = ( id ) =>
+	`<article class="lm-post-grid__card" data-post-id="${ id }"></article>`;
+
+const grid = ( id, ids, next = '' ) => `
+	<section data-lm-grid="${ id }">
+		<div class="lm-post-grid__grid">${ ids.map( card ).join( '' ) }</div>
+		${ next ? `<a class="lm-post-grid__more" href="${ next }">Carica altri</a>` : '' }
+	</section>`;
+
+const idsOf = ( cards ) => cards.map( ( c ) => c.dataset.postId );
 
 describe( 'post-grid/logic', () => {
-	describe( 'isCardVisible', () => {
-		it( 'card con index < visibleCount: visibile', () => {
-			expect( isCardVisible( 0, 12 ) ).toBe( true );
-			expect( isCardVisible( 11, 12 ) ).toBe( true );
+	describe( 'parseNextPage', () => {
+		it( 'estrae card e URL della pagina seguente', () => {
+			const html = grid( 'lm-post-grid-1', [ 1, 2 ], '/?s=a&amp;lm-post-grid-1=3' );
+			const { cards, nextUrl } = parseNextPage( html, 'lm-post-grid-1' );
+			expect( idsOf( cards ) ).toEqual( [ '1', '2' ] );
+			expect( nextUrl ).toBe( '/?s=a&lm-post-grid-1=3' );
 		} );
-		it( 'card con index >= visibleCount: nascosta', () => {
-			expect( isCardVisible( 12, 12 ) ).toBe( false );
-			expect( isCardVisible( 20, 12 ) ).toBe( false );
+		it( 'ultima pagina: nextUrl vuoto', () => {
+			const html = grid( 'lm-post-grid-1', [ 9 ] );
+			expect( parseNextPage( html, 'lm-post-grid-1' ).nextUrl ).toBe( '' );
+		} );
+		it( 'con più griglie legge solo quella richiesta', () => {
+			const html =
+				grid( 'lm-post-grid-1', [ 1 ], '/?lm-post-grid-1=3' ) +
+				grid( 'lm-post-grid-2', [ 5, 6 ] );
+			const { cards, nextUrl } = parseNextPage( html, 'lm-post-grid-2' );
+			expect( idsOf( cards ) ).toEqual( [ '5', '6' ] );
+			expect( nextUrl ).toBe( '' );
+		} );
+		it( 'griglia assente: nessuna card e nessuna pagina seguente', () => {
+			expect( parseNextPage( '<p>vuoto</p>', 'lm-post-grid-1' ) ).toEqual( {
+				cards: [],
+				nextUrl: '',
+			} );
 		} );
 	} );
 
-	describe( 'nextCount', () => {
-		it( 'incrementa di batchSize', () => {
-			expect( nextCount( 12, 100, 12 ) ).toBe( 24 );
-		} );
-		it( 'satura al totale', () => {
-			expect( nextCount( 95, 100, 12 ) ).toBe( 100 );
-			expect( nextCount( 100, 100, 12 ) ).toBe( 100 );
-		} );
-		it( 'ritorna 0 se total è 0', () => {
-			expect( nextCount( 0, 0 ) ).toBe( 0 );
-		} );
-	} );
-
-	describe( 'hasMore', () => {
-		it( 'true quando ci sono ancora post da rivelare', () => {
-			expect( hasMore( 12, 24 ) ).toBe( true );
-		} );
-		it( 'false quando tutti i post sono visibili', () => {
-			expect( hasMore( 24, 24 ) ).toBe( false );
+	describe( 'onlyNewCards', () => {
+		it( 'scarta le card già presenti', () => {
+			const { cards } = parseNextPage( grid( 'g', [ 1, 2, 3 ] ), 'g' );
+			expect( idsOf( onlyNewCards( cards, [ '1', '9' ] ) ) ).toEqual( [ '2', '3' ] );
 		} );
 	} );
 } );

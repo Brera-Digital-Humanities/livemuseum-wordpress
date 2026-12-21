@@ -63,7 +63,7 @@ function Edit( { attributes, setAttributes } ) {
 		);
 	} else if ( source === 'current_search' ) {
 		sourceHelp = __(
-			'Usa il termine cercato nella pagina corrente e limita i risultati alla categoria Explorer.',
+			'Usa il termine cercato nella pagina corrente e mostra gli articoli trovati, esclusa la categoria Explorer.',
 			'livemuseum'
 		);
 	}
@@ -111,7 +111,7 @@ function Edit( { attributes, setAttributes } ) {
 								value: 'current_category',
 							},
 							{
-								label: __( 'Ricerca corrente (solo Explorer)', 'livemuseum' ),
+								label: __( 'Ricerca corrente (Explorer esclusa)', 'livemuseum' ),
 								value: 'current_search',
 							},
 							{
@@ -168,15 +168,6 @@ function Edit( { attributes, setAttributes } ) {
 								min={ 1 }
 								max={ 30 }
 								help={ __( 'Quante card aggiungere ad ogni trigger di scroll.', 'livemuseum' ) }
-							/>
-							<RangeControl
-								label={ __( 'Massimo totale', 'livemuseum' ) }
-								value={ maxPosts ?? 200 }
-								onChange={ ( v ) => setAttributes( { maxPosts: v } ) }
-								min={ 10 }
-								max={ 500 }
-								step={ 10 }
-								help={ __( 'Limite massimo di post renderizzati dal server.', 'livemuseum' ) }
 							/>
 						</>
 					) : (

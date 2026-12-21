@@ -24,14 +24,28 @@ $initial_count = isset( $attributes['initialCount'] ) ? max( 1, (int) $attribute
 $batch_size    = isset( $attributes['batchSize'] ) ? max( 1, (int) $attributes['batchSize'] ) : 12;
 $max_posts     = isset( $attributes['maxPosts'] ) ? max( 1, (int) $attributes['maxPosts'] ) : 200;
 
+// Parametro URL con la pagina di questa griglia (es. ?lm-post-grid-1=2): il JS scarica così i batch successivi.
+$grid_id     = wp_unique_prefixed_id( 'lm-post-grid-' );
+$is_infinite = 'infinite' === $pagination_mode;
+$page        = 1;
+if ( $is_infinite && isset( $_GET[ $grid_id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$page = min( 1000, max( 1, (int) $_GET[ $grid_id ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+}
+
 $query_args = array(
 	'post_type'           => 'post',
 	'posts_per_page'      => $max_posts,
 	'ignore_sticky_posts' => true,
-	'no_found_rows'       => true,
+	'no_found_rows'       => ! $is_infinite,
 );
 
+if ( $is_infinite ) {
+	$query_args['posts_per_page'] = 1 === $page ? $initial_count : $batch_size;
+	$query_args['offset']         = 1 === $page ? 0 : $initial_count + ( $page - 2 ) * $batch_size;
+}
+
 $highlight_cat_ids = null;
+$hidden_cat_slugs  = array();
 
 switch ( $post_source ) {
 	case 'current_category':
@@ -43,13 +57,16 @@ switch ( $post_source ) {
 		break;
 
 	case 'current_search':
-		$query_args['s']             = get_search_query( false );
-		$query_args['category_name'] = 'explorer';
+		$query_args['s'] = get_search_query( false );
 
+		// Si cerca tra gli articoli: i contenuti della categoria Explorer restano fuori.
 		$explorer_category = get_category_by_slug( 'explorer' );
 		if ( $explorer_category instanceof WP_Term ) {
-			$highlight_cat_ids = array( (int) $explorer_category->term_id );
+			$query_args['category__not_in'] = array( (int) $explorer_category->term_id );
 		}
+
+		// Categorie di servizio, non significative come badge nei risultati.
+		$hidden_cat_slugs = array( 'home-page', 'uncategorized' );
 		break;
 
 	case 'fixed_categories':
@@ -64,7 +81,16 @@ switch ( $post_source ) {
 		break;
 }
 
+// Più articoli condividono la stessa data: l'ID come spareggio evita doppioni o salti fra una pagina e l'altra.
+$stable_order = static function ( $orderby ) {
+	global $wpdb;
+	return $orderby . ", {$wpdb->posts}.ID DESC";
+};
+
+add_filter( 'posts_orderby', $stable_order );
 $query = new WP_Query( $query_args );
+remove_filter( 'posts_orderby', $stable_order );
+
 if ( ! $query->have_posts() ) {
 	if ( 'current_search' === $post_source ) {
 		$empty_wrapper_attrs = get_block_wrapper_attributes(
@@ -87,6 +113,9 @@ while ( $query->have_posts() ) {
 
 	$display_cats = array();
 	foreach ( get_the_category( $post_id ) as $cat ) {
+		if ( in_array( $cat->slug, $hidden_cat_slugs, true ) ) {
+			continue;
+		}
 		if ( null === $highlight_cat_ids || in_array( $cat->term_id, $highlight_cat_ids, true ) ) {
 			$display_cats[] = array(
 				'name' => $cat->name,
@@ -106,24 +135,14 @@ while ( $query->have_posts() ) {
 }
 wp_reset_postdata();
 
-$total = count( $cards );
-
-// "fixed": tutte le card; "infinite": parte da $initial_count e carica a batch.
-$visible_count = 'fixed' === $pagination_mode ? $total : min( $initial_count, $total );
-
-$context = array(
-	'visibleCount' => $visible_count,
-	'total'        => $total,
-	'batchSize'    => $batch_size,
-);
+$has_more = $is_infinite && $query_args['offset'] + count( $cards ) < (int) $query->found_posts;
 
 $wrapper_attrs = get_block_wrapper_attributes(
 	array(
 		'class'               => 'lm-post-grid',
 		'data-wp-interactive' => 'livemuseum/post-grid',
-		'data-wp-context'     => wp_json_encode( $context ),
 		'data-wp-init'        => 'callbacks.init',
-		'data-wp-watch'       => 'callbacks.applyVisibility',
+		'data-lm-grid'        => $grid_id,
 	)
 );
 ?>
@@ -142,8 +161,8 @@ $wrapper_attrs = get_block_wrapper_attributes(
 	<?php endif; ?>
 
 	<div class="lm-post-grid__grid">
-		<?php foreach ( $cards as $index => $card ) : ?>
-			<article class="lm-post-grid__card" data-index="<?php echo (int) $index; ?>">
+		<?php foreach ( $cards as $card ) : ?>
+			<article class="lm-post-grid__card" data-post-id="<?php echo (int) $card['id']; ?>">
 				<div class="lm-post-grid__meta">
 						<div class="lm-post-grid__categories">
 							<?php foreach ( $card['categories'] as $cat ) : ?>
@@ -169,8 +188,15 @@ $wrapper_attrs = get_block_wrapper_attributes(
 		<?php endforeach; ?>
 	</div>
 
-	<?php if ( 'infinite' === $pagination_mode ) : ?>
-		<div class="lm-post-grid__sentinel" aria-hidden="true"></div>
-		<p class="lm-post-grid__status lm-post-grid__status--end"><?php echo esc_html__( 'Fine dei risultati', 'livemuseum' ); ?></p>
+	<?php if ( $is_infinite ) : ?>
+		<?php if ( $has_more ) : ?>
+			<a
+				class="lm-post-grid__more"
+				href="<?php echo esc_url( add_query_arg( $grid_id, $page + 1 ) ); ?>"
+				data-label-loading="<?php echo esc_attr__( 'Caricamento…', 'livemuseum' ); ?>"
+				data-label-error="<?php echo esc_attr__( 'Caricamento non riuscito. Riprova', 'livemuseum' ); ?>"
+			><?php echo esc_html__( 'Carica altri articoli', 'livemuseum' ); ?></a>
+		<?php endif; ?>
+		<p class="lm-post-grid__status lm-post-grid__status--end<?php echo $has_more ? '' : ' is-visible'; ?>"><?php echo esc_html__( 'Fine dei risultati', 'livemuseum' ); ?></p>
 	<?php endif; ?>
 </section>

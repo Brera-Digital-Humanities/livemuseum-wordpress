@@ -216,7 +216,7 @@ add_filter(
 	}
 );
 
-// In home usa una copertina casuale dei post Explorer come sfondo della barra di ricerca.
+// In home usa l'immagine in evidenza di un articolo casuale (esclusa la categoria Explorer) come sfondo della barra di ricerca.
 add_filter(
 	'render_block_core/cover',
 	static function ( $block_content ) {
@@ -229,20 +229,17 @@ add_filter(
 			return $block_content;
 		}
 
-		$category = get_category_by_slug( 'explorer' );
-		if ( ! $category instanceof WP_Term ) {
-			return $block_content;
-		}
+		$explorer_category = get_category_by_slug( 'explorer' );
 
+		// Bastano pochi candidati casuali: il JS ne usa uno diverso se coincide con l'ultimo mostrato.
 		$post_ids = get_posts(
 			array(
 				'post_type'           => 'post',
 				'post_status'         => 'publish',
-				'posts_per_page'      => -1,
-				'category'            => (int) $category->term_id,
+				'posts_per_page'      => 10,
+				'category__not_in'    => $explorer_category instanceof WP_Term ? array( (int) $explorer_category->term_id ) : array(),
 				'meta_key'            => '_thumbnail_id',
-				'orderby'             => 'date',
-				'order'               => 'DESC',
+				'orderby'             => 'rand',
 				'fields'              => 'ids',
 				'ignore_sticky_posts' => true,
 				'no_found_rows'       => true,
@@ -280,7 +277,7 @@ add_filter(
 		}
 
 		$processor->set_attribute( 'src', $selected_url );
-		$processor->set_attribute( 'data-lm-explorer-covers', wp_json_encode( $cover_urls ) );
+		$processor->set_attribute( 'data-lm-covers', wp_json_encode( $cover_urls ) );
 		$processor->set_attribute( 'fetchpriority', 'high' );
 		$processor->set_attribute( 'loading', 'eager' );
 

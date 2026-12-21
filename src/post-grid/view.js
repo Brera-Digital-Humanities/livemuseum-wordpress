@@ -1,24 +1,15 @@
 // Runtime Interactivity API del post-grid: infinite scroll via IntersectionObserver.
-import { store, getContext, getElement } from '@wordpress/interactivity';
-import { isCardVisible, nextCount, hasMore } from './logic';
+import { store, getElement } from '@wordpress/interactivity';
+import { parseNextPage, onlyNewCards } from './logic';
 
 const STORE_NAMESPACE = 'livemuseum/post-grid';
 
-// IntersectionObserver per istanza, fuori dal ctx reattivo.
-const instanceObservers = new WeakMap();
+// Anticipo con cui si richiede la pagina successiva, per nascondere l'attesa della rete.
+const PRELOAD_MARGIN = '600px';
 
-function applyVisibility( ref, ctx ) {
-	const cards = ref.querySelectorAll( '.lm-post-grid__card' );
-	cards.forEach( ( card, index ) => {
-		const visible = isCardVisible( index, ctx.visibleCount );
-		card.classList.toggle( 'is-hidden', ! visible );
-	} );
-
-	// Lazy-load delle thumbnail nelle card visibili.
-	cards.forEach( ( card, index ) => {
-		if ( ! isCardVisible( index, ctx.visibleCount ) ) {
-			return;
-		}
+// Lazy-load delle thumbnail (data-src → src, con fade-in al load).
+function loadImages( cards ) {
+	cards.forEach( ( card ) => {
 		const img = card.querySelector( 'img[data-src]' );
 		if ( ! img ) {
 			return;
@@ -34,69 +25,87 @@ function applyVisibility( ref, ctx ) {
 		img.addEventListener( 'error', finish );
 		img.src = img.dataset.src;
 	} );
-
-	// Messaggio "fine risultati" visibile solo a fine lista.
-	const status = ref.querySelector( '.lm-post-grid__status--end' );
-	if ( status ) {
-		status.classList.toggle( 'is-visible', ! hasMore( ctx.visibleCount, ctx.total ) && ctx.total > 0 );
-	}
 }
 
-function loadMore( ctx, sentinel ) {
-	if ( ! hasMore( ctx.visibleCount, ctx.total ) ) {
-		return;
-	}
-	ctx.visibleCount = nextCount( ctx.visibleCount, ctx.total, ctx.batchSize || 12 );
+function initInfiniteScroll( ref, more ) {
+	const grid = ref.querySelector( '.lm-post-grid__grid' );
+	const labelDefault = more.textContent;
+	let isLoading = false;
+	let observer = null;
 
-	// Se la sentinel resta intersecata (viewport alto), si rilancia in rAF finché esce dal trigger.
-	requestAnimationFrame( () => {
-		if ( ! hasMore( ctx.visibleCount, ctx.total ) ) {
+	const loadMore = async () => {
+		if ( isLoading ) {
 			return;
 		}
-		const rect = sentinel.getBoundingClientRect();
-		if ( rect.top < window.innerHeight + 300 ) {
-			loadMore( ctx, sentinel );
+		isLoading = true;
+		more.textContent = more.dataset.labelLoading;
+
+		try {
+			const response = await window.fetch( more.href );
+			if ( ! response.ok ) {
+				throw new Error( `HTTP ${ response.status }` );
+			}
+
+			const { cards, nextUrl } = parseNextPage(
+				await response.text(),
+				ref.dataset.lmGrid
+			);
+			const knownIds = [ ...grid.children ].map( ( card ) => card.dataset.postId );
+			const newCards = onlyNewCards( cards, knownIds );
+			grid.append( ...newCards );
+			loadImages( newCards );
+
+			if ( ! nextUrl ) {
+				observer.disconnect();
+				more.hidden = true;
+				ref.querySelector( '.lm-post-grid__status--end' )?.classList.add( 'is-visible' );
+				return;
+			}
+
+			more.href = nextUrl;
+			more.textContent = labelDefault;
+
+			// Riosserva il link: se è ancora vicino al viewport (schermi alti) parte subito un altro batch.
+			observer.unobserve( more );
+			observer.observe( more );
+		} catch {
+			// Il link resta visibile: si riprova al click o tornandoci sopra con lo scroll.
+			more.textContent = more.dataset.labelError;
+		} finally {
+			isLoading = false;
 		}
+	};
+
+	observer = new window.IntersectionObserver(
+		( entries ) => {
+			if ( entries.some( ( entry ) => entry.isIntersecting ) ) {
+				loadMore();
+			}
+		},
+		{ rootMargin: PRELOAD_MARGIN }
+	);
+	observer.observe( more );
+
+	more.addEventListener( 'click', ( event ) => {
+		event.preventDefault();
+		loadMore();
 	} );
 }
 
 store( STORE_NAMESPACE, {
 	callbacks: {
 		init() {
-			const ctx = getContext();
 			const { ref } = getElement();
 			if ( ! ref ) {
 				return;
 			}
 
-			// Stato iniziale: nasconde le card oltre visibleCount + lazy-load delle prime.
-			applyVisibility( ref, ctx );
+			loadImages( ref.querySelectorAll( '.lm-post-grid__card' ) );
 
-			const sentinel = ref.querySelector( '.lm-post-grid__sentinel' );
-			if ( ! sentinel ) {
-				return;
+			const more = ref.querySelector( '.lm-post-grid__more' );
+			if ( more ) {
+				initInfiniteScroll( ref, more );
 			}
-
-			const observer = new IntersectionObserver(
-				( entries ) => {
-					entries.forEach( ( entry ) => {
-						if ( entry.isIntersecting ) {
-							loadMore( ctx, sentinel );
-						}
-					} );
-				},
-				{ rootMargin: '300px' }
-			);
-			observer.observe( sentinel );
-			instanceObservers.set( ctx, observer );
-		},
-		applyVisibility() {
-			const ctx = getContext();
-			const { ref } = getElement();
-			if ( ! ref ) {
-				return;
-			}
-			applyVisibility( ref, ctx );
 		},
 	},
 } );

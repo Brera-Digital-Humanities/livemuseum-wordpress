@@ -215,7 +215,7 @@ return array(
 		'title' => 'LiveMuseum — Search Bar',
 		'category' => 'design',
 		'icon' => 'search',
-		'description' => 'Ricerca nativa di WordPress limitata ai contenuti della categoria Explorer.',
+		'description' => 'Ricerca nativa di WordPress tra gli articoli, esclusa la categoria Explorer.',
 		'textdomain' => 'livemuseum',
 		'supports' => array(
 			'html' => false,

@@ -1,7 +1,7 @@
 ( () => {
 	const updateCover = () => {
 		const image = document.querySelector(
-			'.wp-block-cover__image-background[data-lm-explorer-covers]'
+			'.wp-block-cover__image-background[data-lm-covers]'
 		);
 
 		if ( ! image ) {
@@ -9,12 +9,12 @@
 		}
 
 		try {
-			const covers = JSON.parse( image.dataset.lmExplorerCovers || '[]' );
+			const covers = JSON.parse( image.dataset.lmCovers || '[]' );
 			if ( covers.length < 2 ) {
 				return;
 			}
 
-			const storageKey = 'livemuseumExplorerCover';
+			const storageKey = 'livemuseumHomeCover';
 			const current = image.getAttribute( 'src' );
 			const previous = window.localStorage.getItem( storageKey );
 

@@ -9,18 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$placeholder   = isset( $attributes['placeholder'] ) ? (string) $attributes['placeholder'] : '';
-$button_label  = isset( $attributes['buttonLabel'] ) ? (string) $attributes['buttonLabel'] : '';
-$category_slug = 'explorer';
-$action_url    = home_url( '/' );
-$category      = get_category_by_slug( $category_slug );
-
-if ( $category instanceof WP_Term ) {
-	$category_url = get_category_link( $category->term_id );
-	if ( ! is_wp_error( $category_url ) ) {
-		$action_url = $category_url;
-	}
-}
+$placeholder  = isset( $attributes['placeholder'] ) ? (string) $attributes['placeholder'] : '';
+$button_label = isset( $attributes['buttonLabel'] ) ? (string) $attributes['buttonLabel'] : '';
 
 $wrapper_attrs = get_block_wrapper_attributes(
 	array( 'class' => 'lm-search-bar' )
@@ -28,11 +18,10 @@ $wrapper_attrs = get_block_wrapper_attributes(
 ?>
 <form
 	<?php echo $wrapper_attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-	action="<?php echo esc_url( $action_url ); ?>"
+	action="<?php echo esc_url( home_url( '/' ) ); ?>"
 	method="get"
 	role="search"
 >
-	<input type="hidden" name="category_name" value="<?php echo esc_attr( $category_slug ); ?>" />
 	<input
 		class="lm-search-bar__input"
 		type="search"

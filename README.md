@@ -27,7 +27,7 @@ livemuseum/
 │   ├── carousel-flat/           # Carousel piatto — card unificate
 │   ├── post-grid/               # Griglia post, archivi e risultati ricerca
 │   ├── section-header/          # Header di sezione standalone
-│   ├── search-bar/              # Ricerca WordPress nella categoria Explorer
+│   ├── search-bar/              # Ricerca WordPress tra gli articoli (Explorer esclusa)
 │   ├── shared/                  # Logica condivisa fra blocchi (carousel-nav)
 │   └── style/                   # Stile globale del child theme (SCSS)
 │       ├── style.scss           # Entry point — @use dei parziali
@@ -180,14 +180,14 @@ Griglia di post con **infinite scroll** o **numero fisso**. Card identica al box
 |---|---|---|---|
 | `showHeader` | boolean | `false` | Mostra la testata |
 | `heading` / `linkLabel` / `linkUrl` | string | `""` | Testata opzionale (solo se `showHeader`) |
-| `postSource` | `all` \| `current_category` \| `current_search` \| `fixed_categories` | `all` | `current_search` cerca solo nella categoria Explorer |
+| `postSource` | `all` \| `current_category` \| `current_search` \| `fixed_categories` | `all` | `current_search` cerca tra gli articoli, esclusa la categoria Explorer |
 | `categoryIds` | int[] | `[]` | Solo con `fixed_categories` |
 | `paginationMode` | `infinite` \| `fixed` | `infinite` | `fixed` = mostra esattamente `maxPosts`, niente scroll |
 | `initialCount` | number | 12 | Card al primo render (solo `infinite`) |
 | `batchSize` | number | 12 | Card aggiunte per trigger di scroll (solo `infinite`) |
-| `maxPosts` | number | 200 | `infinite`: max post server-rendered. `fixed`: numero esatto mostrato |
+| `maxPosts` | number | 200 | Numero esatto di post mostrati (solo `fixed`) |
 
-**Infinite scroll.** Tutti i post (fino a `maxPosts`) sono renderizzati lato server; il JS nasconde con `is-hidden` le card oltre `visibleCount`. Una sentinel dopo la grid è osservata da `IntersectionObserver` (`rootMargin: 300px`): al trigger `visibleCount` cresce di `batchSize`, e `loadMore()` si rilancia in `requestAnimationFrame` se la sentinel resta intersecata. Lazy-load delle thumbnail visibili (`data-src` → `src`, fade-in al `load`). In modalità `fixed`: niente sentinel né observer.
+**Infinite scroll.** Nessun limite al numero di post. Il server renderizza solo le prime `initialCount` card più un link "Carica altri articoli" alla pagina successiva, con un parametro per griglia (`?lm-post-grid-1=2`, `=3`…). Il link è osservato da `IntersectionObserver` (`rootMargin: 600px`): al trigger il JS scarica quell'URL, ne estrae le card della stessa griglia (`data-lm-grid`), le accoda e aggiorna il link, fino a "Fine dei risultati". Se la richiesta fallisce il link diventa "Riprova"; senza JavaScript resta un normale link di paginazione. L'ordinamento usa l'ID come spareggio, perché più post condividono la stessa data. Lazy-load delle thumbnail (`data-src` → `src`, fade-in al `load`). In modalità `fixed`: niente link né observer.
 
 ### 4. Section Header (`livemuseum/section-header`)
 
@@ -201,9 +201,9 @@ Blocco statico (solo PHP) che renderizza il componente `.lm-section-header` stan
 
 ### 5. Search Bar (`livemuseum/search-bar`)
 
-Form di ricerca nativo di WordPress limitato alla categoria `explorer`. Invia la query con il parametro standard `s` all'archivio `/blog/category/explorer/` e aggiunge `category_name=explorer` per mantenere il filtro anche in presenza di redirect o permalink differenti.
+Form di ricerca nativo di WordPress tra gli **articoli** (tutti i post), **esclusa la categoria `explorer`**. Invia la query alla home con il parametro standard `s` (`/?s=…`); l'esclusione avviene nel Post Grid con sorgente `current_search`.
 
-Il template `templates/search.html` mostra i risultati con lo stesso blocco Post Grid usato dall'archivio Explorer. Nella home, la Cover che contiene la barra usa a ogni caricamento una delle immagini in evidenza dei post Explorer; uno script evita di ripetere la stessa immagine in due caricamenti consecutivi nello stesso browser.
+Il template `templates/search.html` mostra i risultati con il blocco Post Grid, in ordine di pertinenza e con infinite scroll; le categorie di servizio `home-page` e `uncategorized` non compaiono nei badge. Nella home, la Cover che contiene la barra usa a ogni caricamento l'immagine in evidenza di un articolo casuale (Explorer esclusa), scelta fra 10 candidati estratti a caso; uno script evita di ripetere la stessa immagine in due caricamenti consecutivi nello stesso browser.
 
 Il frontend include inoltre traduzioni italiane di riserva per le etichette core e Twenty Twenty-Five eventualmente non coperte dal language pack installato (ricerca, 404, navigazione e accessibilità).
 
