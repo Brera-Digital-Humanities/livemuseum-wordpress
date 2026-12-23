@@ -148,7 +148,7 @@ Restano nel database, referenziati dagli header:
 
 - il menu `Menu Web` (`wp_navigation`, `"ref":28340`): se sul sito di destinazione ha un ID diverso va riselezionato nel blocco Navigazione;
 - la template part `overlay-di-navigazione-2` (overlay del menu mobile);
-- l'immagine iniziale della Cover di `header-home` (URL di staging): è solo un fallback, in home viene sostituita a ogni caricamento dall'immagine in evidenza di un articolo casuale.
+- l'immagine iniziale della Cover di `header-home` (media library di produzione, `mag.livemuseum.it`): è solo un fallback, in home viene sostituita a ogni caricamento dall'immagine in evidenza di un articolo casuale.
 
 ---
 
