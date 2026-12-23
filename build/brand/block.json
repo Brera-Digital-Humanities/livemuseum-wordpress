@@ -1,0 +1,23 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "livemuseum/brand",
+  "version": "1.0.0",
+  "title": "LiveMuseum — Brand",
+  "category": "design",
+  "icon": "admin-site-alt3",
+  "description": "Logo LiveMuseum con lo switch Explore / Magazine, come nell'header di livemuseum.it. Magazine è attivo, Explore porta al sito principale.",
+  "textdomain": "livemuseum",
+  "supports": {
+    "html": false
+  },
+  "attributes": {
+    "exploreUrl": {
+      "type": "string",
+      "default": "https://livemuseum.it/"
+    }
+  },
+  "render": "file:./render.php",
+  "editorScript": "file:./index.js",
+  "style": "file:./style-index.css"
+}

@@ -1,6 +1,6 @@
 # LiveMuseum
 
-Child theme WordPress di **Twenty Twenty-Five** per il sito LiveMuseum: catalogo di post organizzati per categorie. Aggiunge cinque blocchi Gutenberg custom — due caroselli (uno 3D, uno piatto con due varianti), una griglia post con infinite scroll, un header di sezione standalone e una barra di ricerca (in costruzione) — server-rendered in PHP, con interattività via **WordPress Interactivity API** dove serve.
+Child theme WordPress di **Twenty Twenty-Five** per il sito LiveMuseum: catalogo di post organizzati per categorie. Aggiunge sei blocchi Gutenberg custom — due caroselli (uno 3D, uno piatto con due varianti), una griglia post con infinite scroll, un header di sezione standalone, una barra di ricerca e il brand dell'header (logo + switch Explore / Magazine) — server-rendered in PHP, con interattività via **WordPress Interactivity API** dove serve.
 
 [![License: GPL v2+](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](LICENSE)
 
@@ -27,6 +27,7 @@ livemuseum/
 │   ├── carousel-flat/           # Carousel piatto — card unificate
 │   ├── post-grid/               # Griglia post, archivi e risultati ricerca
 │   ├── section-header/          # Header di sezione standalone
+│   ├── brand/                   # Logo + switch Explore / Magazine dell'header
 │   ├── search-bar/              # Ricerca WordPress tra gli articoli (Explorer esclusa)
 │   ├── shared/                  # Logica condivisa fra blocchi (carousel-nav)
 │   └── style/                   # Stile globale del child theme (SCSS)
@@ -39,9 +40,13 @@ livemuseum/
 │       ├── _section-header.scss # Componente condiviso (header sezione)
 │       └── _search-bar.scss
 ├── build/                       # File compilati — versionati nel repo (vedi sotto)
+├── parts/                       # Template part del tema: header, header-home
+├── templates/                   # Template del tema: search
+├── assets/js/                   # Script non compilati (copertina casuale della home)
 ├── .github/workflows/           # CI + release GitHub Actions
 ├── functions.php
 ├── style.css                    # Header child theme (regole reali in src/style/)
+├── theme.json                   # Solo templateParts: aree e titoli delle part
 ├── webpack.config.js            # Estende wp-scripts con l'entry SCSS globale
 ├── package.json
 ├── .nvmrc
@@ -128,6 +133,25 @@ Per usarlo in un blocco: `@use '../style/section-header';` nel suo SCSS, così l
 
 ---
 
+## Template part
+
+Gli header stanno nel tema, così arrivano con il deploy:
+
+- `parts/header.html` — header delle pagine interne (logo/brand, tagline, menu).
+- `parts/header-home.html` — header della home: Cover a tutta altezza con brand, tagline, menu e barra di ricerca.
+
+`theme.json` serve solo a dare a `header-home` l'area **Header** nel Site Editor. Riporta anche le voci `templateParts` di Twenty Twenty-Five: WordPress unisce le liste di padre e figlio per posizione, e una lista con la sola voce nuova sovrascriverebbe la prima del padre (`header`).
+
+**Il database ha la precedenza sui file.** Se una part viene modificata dal Site Editor, WordPress ne salva una copia nel database e ignora il file. Per tornare al file: Site Editor → Pattern → Template part → Header / Header home → **Ripristina**. Va fatto anche su un sito che ha già copie personalizzate dei due header, altrimenti le modifiche ai file non si vedono. Per rendere permanente una modifica fatta dal Site Editor, riportarla nel file e poi ripristinare.
+
+Restano nel database, referenziati dagli header:
+
+- il menu `Menu Web` (`wp_navigation`, `"ref":28340`): se sul sito di destinazione ha un ID diverso va riselezionato nel blocco Navigazione;
+- la template part `overlay-di-navigazione-2` (overlay del menu mobile);
+- l'immagine iniziale della Cover di `header-home` (URL di staging): è solo un fallback, in home viene sostituita a ogni caricamento dall'immagine in evidenza di un articolo casuale.
+
+---
+
 ## Blocchi custom
 
 > Tutti i blocchi usano solo dati nativi WordPress: titolo, estratto, featured image, categorie, tag, permalink. Post renderizzati server-side in PHP; il JS controlla la sola posizione/visibilità via `transform` e classi.
@@ -211,6 +235,17 @@ Il frontend include inoltre traduzioni italiane di riserva per le etichette core
 |---|---|---|---|
 | `placeholder` | string | "Cerca…" | Placeholder del campo |
 | `buttonLabel` | string | "Cerca" | Etichetta del bottone |
+
+
+### 6. Brand (`livemuseum/brand`)
+
+Logo LiveMuseum (SVG inline, testo in `currentColor`: bianco sulla cover della home, scuro negli interni) con sotto lo switch **Explore / Magazine**, replica dell'header di [livemuseum.it](https://livemuseum.it/): stesse misure (logo alto 20px, pillole alte 18px, 16px, peso 500, `letter-spacing: .1em`) e stessi colori. Il tema è pubblicato su `mag.livemuseum.it`, quindi l'elemento attivo è **Magazine** (pillola piena, non cliccabile); **Explore** è il bottone outline che apre il sito principale in una nuova scheda, come fa Magazine su livemuseum.it. Il logo porta alla home del magazine.
+
+È usato nelle template part `header` e `header-home` del tema (vedi [Template part](#template-part)).
+
+| Attributo | Tipo | Default | Descrizione |
+|---|---|---|---|
+| `exploreUrl` | string | `https://livemuseum.it/` | Destinazione di Explore |
 
 ---
 

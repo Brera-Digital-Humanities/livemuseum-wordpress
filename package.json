@@ -17,8 +17,10 @@
     "assets",
     "build",
     "functions.php",
+    "parts",
     "style.css",
     "templates",
+    "theme.json",
     "README.md"
   ],
   "devDependencies": {
